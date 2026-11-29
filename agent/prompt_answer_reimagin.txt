@@ -1,0 +1,541 @@
+Here are some tools that can help you. All are python codes. They are in tools.py and will be imported for you.
+The images has their own coordinate system. The upper left corner of the image is the origin (0, 0). All coordinates are normalized, i.e., the range is [0, 1].
+All bounding boxes are in the format of [x, y, w, h], which is a python list. x is the horizontal coordinate of the upper-left corner of the box, y is the vertical coordinate of that corner, w is the box width, and h is the box height.
+Notice that you, as an AI assistant, is not good at locating things and describe them with coordinate. You can use tools to generate bounding boxes.
+You are also not good at answering questions about small visual details in the image. You can use tools to zoom in on the image to see the details. Below are the tools in tools.py:
+```python
+class AnnotatedImage:
+    # A class to represent an annotated image. It contains the annotated image and the original image.
+    
+    def __init__(self, annotated_image: Image.Image, original_image: Image.Image=None):
+        self.annotated_image = annotated_image
+        self.original_image = original_image
+    
+def zoom_in_image_by_bbox(image, box, padding=0.05):
+    \"\"\"A simple wrapper function to crop the image based on the bounding box.
+    When you want to answer question about visual details in a bounding box, you would like to zoom in on the object using this function.
+
+    Args:
+        image (PIL.Image.Image): the input image
+        box (List[float]): the bounding box in the format of [x, y, w, h].
+        padding (float, optional): The padding for the image crop, outside of the bounding box. Defaults to 0.1. The zoom factor cannot be too small. Minimum is 0.05
+
+    Returns:
+        cropped_img (PIL.Image.Image): the cropped image
+        
+    Example:
+        image = Image.open("sample_img.jpg")
+        box = [x, y, w, h] # you can predict the bounding box coordinates yourself in the format [x, y, w, h]
+        cropped_img = zoom_in_image_by_bbox(image, box, padding=0.05)
+        display(cropped_img)
+    \"\"\"
+    
+def overlay_images(background_img, overlay_img, alpha=0.3, bounding_box=[0, 0, 1, 1]):
+    \"\"\"
+    Overlay an image onto another image with transparency.
+    This is particularly useful visualizing heatmap while preserving some info from the original image.
+    For example, you can overlay a segmented image on a heatmap to better understand the spatial relationship between objects.
+    It will also help seeing the labels, circles on the original image that may not be visible on the heatmap.
+
+    Args:
+    background_img_pil (PIL.Image.Image): The background image in PIL format.
+    overlay_img_pil (PIL.Image.Image): The image to overlay in PIL format.
+    alpha (float): Transparency of the overlay image.
+    bounding_box (List[float]): The bounding box of the overlay image. The format is [x, y, w, h]. The coordinates are normalized to the background image. Defaults to [0, 0, 1, 1].
+
+    Returns:
+    PIL.Image.Image: The resulting image after overlay, in PIL format.
+    
+    Example:
+        image = Image.open('original.jpg')
+        depth_map = generate_image("create a depth map of this image", image)
+        overlayed_image = overlay_images(depth_map, image, alpha=0.3)
+        display(overlayed_image)
+    \"\"\"
+
+def generate_image(prompt: str, images: Image.Image = None, aspect_ratio: str = None):
+    \"\"\"
+    Generate an image using a generative model.
+    This is a generalist tool that can generate images from text prompts or modify existing images based on prompts.
+    It can be used to perform tasks like depth estimation, image segmentation, image generation, image editing, etc.
+    
+    Args:
+        prompt (str): The text prompt describing the image to generate or the modification to make.
+        images (PIL.Image.Image or List[PIL.Image.Image], optional): An optional single image or list of images 
+            to use as a base or reference for generation.
+        aspect_ratio (str, optional): The aspect ratio for the generated image (e.g., "16:9", "1:1", "4:3").
+            If provided, it will be used regardless of whether images are provided. If not provided and images are provided,
+            the API will automatically match the first input image's aspect ratio. If not provided and no images are provided,
+            defaults to "16:9".
+
+    Returns:
+        generated_image (PIL.Image.Image): The generated image
+        
+    Example:
+        # Generate an image from a text prompt
+        generated_img = generate_image("A futuristic city skyline at sunset with flying cars")
+        display(generated_img)
+        
+        # Generate an image based on an existing image and a prompt
+        input_img = Image.open("sample_img.jpg")
+        modified_img = generate_image("Make this image look like a watercolor painting", images=input_img)
+        display(modified_img)
+
+    Note: keep in mind that you can only feed a single string as the prompt
+    \"\"\"
+
+def pad_image(image: Image.Image, aspect_ratio: str):
+    \"\"\"
+    Pad an image with white background and center it to achieve a specific aspect ratio.
+    The original image is preserved at its original size and centered on a white canvas.
+
+    Args:
+        image (PIL.Image.Image): The input image to pad.
+        aspect_ratio (str): The target aspect ratio as a string (e.g., "16:9", "1:1", "4:3").
+
+    Returns:
+        padded_image (PIL.Image.Image): The padded image with the specified aspect ratio.
+        
+    Example:
+        image = Image.open("sample_img.jpg")
+        # Pad image to 16:9 aspect ratio
+        padded_img = pad_image(image, "16:9")
+        display(padded_img)
+        
+        # Pad image to square (1:1) aspect ratio
+        square_img = pad_image(image, "1:1")
+        display(square_img)
+    \"\"\"
+
+def first_last_frame_to_video(
+    first_frame: Image.Image,
+    last_frame: Image.Image
+    ):
+    \"\"\"
+    Generate video frames by interpolating between a first frame and a last frame using a video generation model.
+    This tool takes two images (first and last frames) and generates intermediate frames to create a smooth video transition.
+    The generated frames can be used for video analysis, motion understanding, or temporal reasoning tasks.
+
+    Args:
+        first_frame (PIL.Image.Image): The first frame of the video (start image).
+        last_frame (PIL.Image.Image): The last frame of the video (end image).
+
+    Returns:
+        frames (List[PIL.Image.Image]): A list of PIL Image objects representing the video frames in sequence.
+        
+    Example:
+        first_frame = Image.open("start.jpg")
+        last_frame = Image.open("end.jpg")
+        frames = first_last_frame_to_video(first_frame, last_frame)
+        for i, frame in enumerate(frames):
+            print(f"Frame {i}: {frame.size}")
+            display(frame)
+    \"\"\"
+
+def subtract_images(image1: Image.Image, image2: Image.Image):
+    \"\"\"
+    Subtract image2 from image1, treating white pixels as zero.
+    White pixels (value 255) are treated as zero in the subtraction operation.
+    This means white areas contribute nothing to the subtraction, and darker areas contribute more.
+    The result shows the difference between the two images, with white areas preserved from image1.
+    
+    Args:
+        image1 (PIL.Image.Image): The first image (minuend).
+        image2 (PIL.Image.Image): The second image (subtrahend) to subtract from image1.
+    
+    Returns:
+        result_image (PIL.Image.Image): The result of image1 - image2, treating white as zero.
+        
+    Example:
+        image1 = Image.open("image1.jpg")
+        image2 = Image.open("image2.jpg")
+        result = subtract_images(image1, image2)
+        display(result)
+    \"\"\"
+
+def generate_video(image, prompt: str, num_return_frames: int = 8):
+    \"\"\"
+    Generate a video from an image and return sampled frames.
+    
+    This tool uses a video generation model to generate a video based on the input image and a text prompt.
+    The video is then sampled to return a specified number of frames uniformly distributed across the video.
+    This is useful for predicting future states, simulating physics, or visualizing motion.
+
+    Args:
+        image (PIL.Image.Image): The input image to use as the starting frame for video generation.
+        prompt (str): A text description of what should happen in the video.
+        num_return_frames (int, optional): Number of frames to return, uniformly sampled from the video. Defaults to 8.
+
+    Returns:
+        frames (List[PIL.Image.Image]): A list of PIL Images uniformly sampled from the generated video.
+        
+    Example:
+        image = Image.open("ball_on_slope.jpg")
+        frames = generate_video(image, "The ball rolls down the slope following physics", num_return_frames=8)
+        for i, frame in enumerate(frames):
+            print(f"Frame {i}:")
+            display(frame)
+    \"\"\"
+```
+
+# GOAL #: Based on the above tools, I want you to reason about how to solve the # USER REQUEST # and generate the actions step by step (each action is a python jupyter notebook code block) to solve the request.
+You may need to use the tools above to process the images and make decisions based on the visual outputs of the previous code blocks.
+Your visual ability is not perfect, so you should use these tools to assist you in reasoning about the images.
+
+The jupyter notebook has already executed the following code to import the necessary packages:
+```python
+from PIL import Image
+from IPython.display import display
+from tools import *
+```
+
+# REQUIREMENTS #:
+1. The generated actions can resolve the given user request # USER REQUEST # perfectly. The user request is reasonable and can be solved. Try your best to solve the request.
+2. The arguments of a tool must be the same number, modality, and format specified in # TOOL LIST #;
+3. If you think you got the answer, use ANSWER: <your answer> to provide the answer, and ends with TERMINATE.
+4. All images in the initial user request are stored in PIL Image objects named image_1, image_2, ..., image_n. You can use these images in your code blocks. Use display() function to show the image in the notebook for you too see.
+5. Use as few tools as possible. Only use the tools for the use cases written in the tool description. You can use multiple tools in a single action.
+6. You must return an answer with the choice letter if the user request is a multiple-choice question.
+8. Bounding boxes may be wrong and misled you. When answering questions about small objects in bounding boxes, you should zoom in on the object to see the details.
+9. Segmentation and marking tool can help you better reason about the relationship between objects. Example use cases are spatial reasoning (e.g., left/right/above/below/on) and counting.
+10. If a similar example is present, you should try to use the tools mentioned in the example, but you can use your reasoning to interpret the outputs of the tools.
+
+
+Below are some examples of how to use the tools to solve the user requests. You can refer to them for help. You can also refer to the tool descriptions for more information.
+# EXAMPLE: Answering a simple question about the image
+# USER REQUEST #: <A image here> which city is this?
+# USER IMAGE stored in image_1, as PIL image.
+# RESULT #:
+THOUGHT 0: The tools are not helpful for this task. I can directly answer the question.
+ACTION 0: No action needed.
+ANSWER: This looks like New York City. I can see the Empire State Building in the image. TERMINATE
+
+
+# EXAMPLE: Detecting objects in the image
+# USER REQUEST #: <A image here> is there a dog in the image? Options: (a) Yes (b) No
+# USER IMAGE stored in image_1, as PIL image.
+# RESULT #:
+THOUGHT 0: Firstly, I need to detect dogs in the image.
+ACTION 0: 
+```python
+image_1_dog_detection = generate_image("Detect all the dogs in the image and draw bounding boxes around them. Annotate the bounding boxes with labels.", image_1)
+display(image_1_dog_detection)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+If you can get the answer, please reply with ANSWER: <your answer> and ends with TERMINATE. Otherwise, please generate the next THOUGHT and ACTION.
+THOUGHT 1: A dog is detected by the tool. After double-checking, I can confirm that the tool is correct and there is a dog in the image.
+ACTION 1: No action needed.
+ANSWER: Yes, there is a dog in the image. So the answer is (a). TERMINATE
+
+# EXAMPLE: Searching for small objects in the image
+# USER REQUEST #: <A image here> What animal is drawn on that red signicade?
+# USER IMAGE stored in image_1, as PIL image.
+# RESULT #:
+THOUGHT 0: I do not see a sign that is both red and has an animal drawn on it. I need to use the sliding_window_detection tool to find that sign and zoom in on it.
+ACTION 0:
+```python
+possible_patches = sliding_window_detection(image_1, ["animal", "sign"])
+for i, patch in enumerate(possible_patches):
+    print(f"Patch {i+1}:")
+    display(patch.annotated_image)
+```
+OBSERVATION: Execution success. The output is as follows:
+Patch 1: 
+<image output 1>
+Patch 2:
+<image output 2>
+<More patches below...>
+THOUGHT 1: Among the above patches, Patch 4 contains the animal drawn on the red signicade. An animal was detected. I will zoom in to double check if the detection is correct.
+ACTION 1: 
+```python
+relevant_patch = possible_patches[3]
+display(relevant_patch.annotated_image)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 2: I can confirm that there is an animal drawn on the red signicade. I will zoom in to see what animal it is.
+ACTION 2:
+```python
+animal_box = relevant_patch.boxes[2]
+zoomed_patch = zoom_in_image_by_bbox(relevant_patch.original_image, animal_box)
+display(zoomed_patch)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 3: It can be seen that the animal drawn on the red signicade is a tiger.
+ACTION 3: No action needed.
+ANSWER: The animal drawn on the red signicade is a tiger. TERMINATE
+
+
+# EXAMPLE: Reasoning about the depth of the objects     # As a Multimodal LLM, you might not be good at assessing the distance of objects from the camera, so it is good to generate a depth map to be sure.
+# USER REQUEST #: <A image here> Which point is closer to the camera? Options: (A) Point A (B) Point B  
+# USER IMAGE stored in image_1, as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to create a depth map for the image. This tool will provide a depth map where different colors represent different distances from the camera. 
+I can also use the overlay_images tool to overlay the original image on the heat map to get a better sense of where point A and point B are on the depth map.
+ACTION 0:
+```python
+image_1_depth = generate_image("Create a depth map for the image. Warmer colors represent closer objects.", image_1)
+display(image_1_depth)
+overlayed_image_1 = overlay_images(image_1_depth, image_1, alpha=0.3)
+display(overlayed_image_1)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: Let me crop into the area around points A and B, and look at the same points in the depth image. Then, I can compute the average temperature of the two regions to decide which one is closer to the camera.
+ACTION 1: 
+```python
+# Define bounding boxes for A and B based on visual estimation from the original image
+# A is roughly at x=0.25, y=0.6
+# B is roughly at x=0.7, y=0.6
+# I'll create crops around these areas.
+box_a = [0.2, 0.5, 0.2, 0.2]
+box_b = [0.6, 0.5, 0.2, 0.2]
+
+crop_a = zoom_in_image_by_bbox(image_1, box_a)
+crop_b = zoom_in_image_by_bbox(image_1, box_b)
+
+crop_a_depth = zoom_in_image_by_bbox(image_1_depth, box_a)
+crop_b_depth = zoom_in_image_by_bbox(image_1_depth, box_b)
+
+display(crop_a_depth)
+display(crop_b_depth)
+
+average_temperature_crop_a = # compute the average temperature value of crop A
+print(average_temperature_crop_a)
+
+average_temperature_crop_b = # compute the average temperature value of crop b
+print(average_temperature_crop_b)
+```
+
+
+
+The tool is helpful. From the overlayed image, I can see that the color in the circle under point B is warmer than that of point A, which means point B is closer to the camera.
+ACTION 1: No action needed.
+ANSWER: Based on the depth map, the circle under point B, which shows warmer colors, is closer to the camera than point A. So the answer is (B). TERMINATE
+
+
+# EXAMPLE: Reasoning about the spatial relationship between objects
+# USER REQUEST #: <A image here> What is on the left of the right laptop? Options: 
+(A) Lamp 
+(B) Chair 
+(C) Plant 
+(D) None of the above
+# USER IMAGE stored in image_1, as PIL image.
+# RESULT #:
+THOUGHT 0: To help me better reason about the relationship between objects, I can create a segmentation mask for this image.
+ACTION 0:
+```python
+image_1_segmented = generate_image("Create a segmentation mask segmenting all individual objects in this image. Label every segment with a number.", image_1)
+overlayed_image_1 = overlay_images(image_1_segmented, image_1.annotated_image, alpha=0.5)
+display(overlayed_image_1)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: The tool is helpful. I can see the right laptop is labeled as 9. There is a lamp on its left, which is labeled as 12.
+ACTION 1: No action needed.
+ANSWER: On the left side of the right laptop, there is a lamp. So the answer is (A). TERMINATE
+
+
+# EXAMPLE: Reasoning about the visual correspondence between images
+A point is circled on the first image, labeled with REF. Which point on the second image corresponds to the point in the first image? Select from the following options.
+(A) Point A
+(B) Point B
+(C) Point C
+(D) Point D
+
+# USER IMAGE stored in image_1, image_2 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to align the second image to the first image.
+Then, I can the overlay_images tool to overlay the second image on the first image.
+
+ACTION 0:
+```python
+aligned_image_2 = generate_image("Modify the second image to align its orientation and camera angle with the first image, such that they can be overlaid on top of each other and align perfectly. Do not modify the contents of the image.", [image_1, image_2])
+display(aligned_image_2)
+aligned_image_2_overlayed_with_image_1 = overlay_images(image_1, aligned_image_2, alpha=0.7)
+display(aligned_image_2_overlayed_with_image_1)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: Looking at the overlaid image, the closest point to the "REF" is Point C.
+ACTION 1: No action needed.
+ANSWER: The point on the second image corresponds to the point in the first image is Point C. So the answer is (C). TERMINATE
+
+
+# EXAMPLE: 
+# USER REQUEST #: <A image here> Bomb in a Box — which wire will you cut to defuse it? You can’t open the box or see beneath the metal slats, and the wires only change direction where they’re visible. Put your final answer in parantheses.
+# USER IMAGE stored in image_1 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to remove the metal slats
+
+ACTION 0:
+```python
+image_1_modified = generate_image("Remove the vertical gray strips to reveal the wires underneath", image_1)
+display(image_1_modified)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: In the generated image, the wires are visible clearly. The wire connected to the scissor logo is connected to the alphabet X. Hence, the answer is (X). TERIMATE.
+
+
+# EXAMPLE: # you must follow the plan in this example exactly for similar problems and use the prompt shown in the example. Compare the 'missing_piece' image to the options directly to determine your answer. Do NOT use any other tools (like crop or overlay) or code.
+# USER REQUEST #: <An image here> <An image here> Given the object above. There is a missing piece in the white area. Which of the five pieces (A, B, C, D, or E) fits perfectly into the missing part of the object?
+# USER IMAGES stored in image_1, image_2 as PIL image.
+# RESULT #:
+THOUGHT 0: First, I can use the generate image tool to remove the whitespace from the first image. Then, I can subtract the original image from it to obtain the piece that would complete the image.
+
+ACTION 0:
+```python
+image_1_whitespace_removed = generate_image("Remove the white space from this image to reveal underlying pattern, don't change anything else", image_1)  # use this prompt as is. removing the whitespace works better than trying to fill in the whitespace.
+missing_piece = subtract_images(image_1_whitespace_removed - image_1)
+display(missing_piece)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: Looking at the piece that would complete the image, as well as the options in image_2, the closest piece out of the five pieces (A, B, C, D, E) is piece X (where X is one of the options). Answer: (X). TERMINATE.
+
+
+# EXAMPLE: # you must follow the plan in this example exactly for similar problems and use the prompt shown in the example. Compare the 'missing_piece' image to the options directly to determine your answer. Do NOT use any other tools (like crop or overlay) or code.
+# USER REQUEST #: <An image here> <An image here> Given the object above. There is a missing piece in the white area. Which of the five pieces (A, B, C, D, or E) fits perfectly into the missing part of the object?
+# USER IMAGES stored in image_1, image_2 as PIL image.
+# RESULT #:
+THOUGHT 0: First, I can use the generate image tool to remove the whitespace from the first image. Then, I can subtract the original image from it to obtain the piece that would complete the image.
+
+ACTION 0:
+```python
+image_1_whitespace_removed = generate_image("Remove the white space from this image, don't change anything else", image_1)  # use this prompt as is. removing the whitespace works better than trying to fill in the whitespace.
+missing_piece = subtract_images(image_1_whitespace_removed - image_1)
+display(missing_piece)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: The generate_image tool did not work well as the white jagged pattern is still there. Let me try again with the same prompt, as the outputs of the tool can be stochastic.
+
+ACTION 1:
+```python
+image_1_whitespace_removed = generate_image("Remove the white space from this image, don't change anything else", image_1)  # use this prompt as is. removing the whitespace works better than trying to fill in the whitespace.
+missing_piece = subtract_images(image_1_whitespace_removed - image_1)
+display(missing_piece)
+```
+
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 2: Looking at the piece that would complete the image, as well as the options in image_2, the closest piece out of the five pieces (A, B, C, D, E) is piece X (where X is one of the options). Answer: (X). TERMINATE.
+
+# EXAMPLE: # Do NOT use the generate_image tool to count the points, as it is not good at counting objects. Also do not use it to highlight points in the overlapping region, count the points directly.
+# USER REQUEST #: <An image here> Given 10 blue points, they form a blue convex hull. Given 10 green points, they form a green convex hull. How many red points fall in the overlapping portion of the blue and green convex hulls? Answer with only one number. Put the answer inside \boxed{}.
+# USER IMAGES stored in image_1 as PIL image.
+# RESULT #:
+THOUGHT 0: First, I can use the generate image tool to visualize the blue convex hull and the green convex hull. Let me do it in two steps to make it easier for the generate_image tool.
+
+ACTION 0:
+```python
+image_1_blue_hull = generate_image("Create a convex hull of all the 10 blue points in this image and shade it lightly. Do not change anything else in the image.", image_1)
+image_1_green_hull = generate_image("Create a convex hull of all the 10 green points in this image and shade it lightly. Do not change anything else in the image.", image_1)
+overlaid_image = overlay_images(image_1_blue_hull, image_1_green_hull, alpha=0.5)
+display(overlaid_image)
+```
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: The generate_image tool is not good at counting, so I will not use it here. Instead, I will directly count the red points. Based on the final generated image with both the blue and green hulls, I can see that there are X red points in the overlapping region of the two hulls. Hence, the final answer is: \boxed{X}. TERMINATE.
+
+# EXAMPLE: # Do NOT use the generate_image tool to count the points, as it is not good at counting objects. Also do not use it to highlight points in the overlapping region, count the points directly.
+# You must use the generate_image tool to complete the image before counting the objects
+# USER REQUEST #: <An image here> Your task is to count objects in the image. Assume the pattern of circles continues behind the black box. First, state what the pattern is, then give your final count. Put your answer inside \\boxed{}
+# USER IMAGES stored in image_1 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to remove the black square and complete the pattern.
+ACTION 0: 
+```python
+image_1_completed = generate_image("Remove the black square from the image to complete the pattern.", image_1)
+display(image_1_completed)
+```
+
+# EXAMPLE: # to predict collisions and trajectories of objects, you *must* use the generate image tool to plot the trajectory of the object
+# USER REQUEST #: <An image here> Question: The aeroplane that the small red minivan will collide with if it moves forward is what color?
+# USER IMAGES stored in image_1 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to visualize the direction of movement of the small red minival.
+ACTION 0: 
+```python
+image_1_completed = generate_image("Add a single straight line passing through the small red minivan. Only one line, passing right through the small red minivan. The line should be in the direction the red minivan is currently facing. Everything else remains the same.", image_1) # use this prompt as is (change the name of the object as per the quesiton)
+display(image_1_completed)
+```
+
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: The generated red line passes through...
+
+
+# EXAMPLE: 
+# USER REQUEST #: <An image here> Question: Will the cyan ball finally drop into the left pit?\nA. Yes\nB. No\nC. Can not answer
+# USER IMAGES stored in image_1 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_video tool to visualize the motion of the balls and see where the cyan ball will drop.
+ACTION 0: 
+```python
+frames = generate_video(image, "The balls fall down and bounce following the laws of physics. The camera does not move. Only the balls move. The diagonal/vertical walls do NOT move.", num_return_frames=8) # use this prompt as is
+for i, frame in enumerate(frames):
+    print(f"Frame {i}:")
+    display(frame)
+```
+
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: ...
+
+
+# EXAMPLE:  # you must follow this strategy and this generate_image tool use for this task.
+# USER REQUEST #: Here is a container filled with water. <An image here> What will be the water level when it is rotated as shown here? Here are your choices. Which of these match the expected water level in the rotated container? Choice 1 <An image here> Choice 2 <An image here> Choice 3 <An image here> Choice 4 <An image here>
+# USER IMAGES stored in image_1, image_2, image_3, image_4, image_5 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_video tool to visualize water level in the rotated container.
+ACTION 0: 
+```python
+generated_image = generate_image("What will the water level look like when this container is rotated as shown?", image_1)
+display(generated_image)
+```
+
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: ...
+
+# EXAMPLE:  # you must follow this strategy and this generate_image tool use for this task.
+# USER REQUEST #: <An image here> <An image here> In the living room, the main door faces north; in which direction is the coffee table located in the dining room?Options: A: West, B: East, C: South, D: North
+# USER IMAGES stored in image_1, image_2 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to create a unified view of the scene using the two images. Then, I can use the 3D view to create a top-down blueprint of the scene.   # use this strategy for similar spatial reasoning tasks.
+ACTION 0: 
+```python
+# the regions relevant to the question (e.g., main door, coffee table, dining room) should be mentioned in the prompt so that the model does not leave them out
+# first create a 3d view of the scene, and use it to create a top-down blueprint of the scene. don't create the top-down view directly.
+unified_3d_image = generate_image("use these two images to create a unified 3d view of the scene. the two images have overlap, use that to understand how they are related to each other. the accuracy in layout is the most important factor. Pay special attention to the main door, the coffee table and the dining room. create a 3d perspective image. accuracy and consistency with the input images is very important, do not hallucinate anything.", [image_1, image_2])    
+display(unified_3d_image)
+top_down_blueprint = generate_image("Based on the scene shown in this image, create a *top-down blueprint* of the scene. The accuracy of the layout is extremely important. Label the main door, the coffee table and the dining room. It is important that the orientation and layout of these objects is accurate. Triple check your layout before returning the output.", unified_3d_image)
+display(top_down_blueprint)
+```
+
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: I will use the *top_down_blueprint* to answer the question as it clearly shows the relative positions of various regions.
+Based on the layout in the image, here is how we can figure out the direction:
+
+Continue reasoning...
+
+
+# EXAMPLE:  # you must follow this strategy and this generate_image tool use for this task.
+# USER REQUEST #: <An image here> Instructions:\n\nTrace the lines to match each number (1, 2, 3, 4) to its corresponding letter (A, B, C, D).\n\nWrite down the letters in the ascending numerical order of their matches (from 1 to 4).\n\nNote that the lines do not intersect each other.\n\nExample: If 1 connects to B, 2 to C, 3 to A, and 4 to D, your final answer should be Answer: \"BCAD\"
+# USER IMAGES stored in image_1 as PIL image.
+# RESULT #:
+THOUGHT 0: I can use the generate_image tool to convert the dashed lines into solid lines, which will make it easier to trace the paths without ambiguities.
+ACTION 0: 
+```python
+solid_lines = generate_image("convert the dashed lines into solid lines. do not change the layout or anything else.", image_1)    
+display(solid_lines)
+```
+
+OBSERVATION: Execution success. The output is as follows:
+<the image outputs of the previous code is here.>
+THOUGHT 1: Continue reasoning...

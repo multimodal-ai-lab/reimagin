@@ -1,0 +1,52 @@
+# ── OS / editor cruft ──────────────────────────────────────────────
+.DS_Store
+*.swp
+.claude/
+
+# ── Python ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv_*/
+*.pth
+
+# ── Credentials ────────────────────────────────────────────────────
+.env
+*.env
+
+# ── Task data (distributed separately as a release archive) ────────
+tasks/
+tasks_all.zip
+dist/*.tar.gz
+
+# ── Run outputs ────────────────────────────────────────────────────
+outputs/
+agent/outputs/
+agent/outputs_multiple_reps/
+agent/*.optimized.txt
+agent/.cache/
+
+# ── Logs / scratch ─────────────────────────────────────────────────
+agent/jupyter_gateway.log*
+generate_image_attempts.jsonl
+
+# Local scratch images written by ad-hoc analysis (assets/ is kept).
+/*.png
+/*.jpg
+/*.jpeg
+/*.gif
+/agent/*.png
+/agent/*.jpg
+/agent/*.jpeg
+/agent/*.gif
+
+# ── Vision-expert build artifacts ──────────────────────────────────
+vision_experts/simplified_som/ops/build/
+vision_experts/simplified_som/ops/dist/
+
+# Compiled extensions / objects
+*.so
+*.o
+.gradio/
+*.egg
