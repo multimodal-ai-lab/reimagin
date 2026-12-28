@@ -79,4 +79,4 @@ demo = gr.Interface(fn=detection, inputs=[gr.Image(type="filepath"),
                     outputs=[gr.Image(type="pil"), "json"]
                     )
                     
-demo.launch(share=True, server_name="0.0.0.0", server_port=8081)
+demo.launch(server_port=8081)  # gradio defaults: no public link, localhost only (override: GRADIO_SHARE=true, GRADIO_SERVER_NAME=0.0.0.0)

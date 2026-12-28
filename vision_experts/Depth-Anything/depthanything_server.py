@@ -55,7 +55,7 @@ demo = gr.Interface(fn=predict_depthmap, inputs=[gr.Image()],
                     outputs=[gr.Image(type="pil")]
                     )
                     
-demo.launch(share=True, server_name="0.0.0.0", server_port=8082)
+demo.launch(server_port=8082)  # gradio defaults: no public link, localhost only (override: GRADIO_SHARE=true, GRADIO_SERVER_NAME=0.0.0.0)
 
 
 
